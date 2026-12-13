@@ -1,0 +1,1 @@
+{"description":"Lantern Tide Ledger — a one-day harbor fishing game with 18 species, four spots, line-tension fights, a catch ledger, journal and upgrade shop.","license":"MIT","name":"lantern-tide-ledger","private":true,"scripts":{"serve":"node serve.ts","test":"node --test tests/game.test.mjs"},"type":"module","version":"1.0.0"}
