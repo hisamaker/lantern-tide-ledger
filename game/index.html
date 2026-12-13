@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Tide Ledger — a one-day fishing game</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A3%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="brand">
+      <div class="brand-title">Lantern Tide Ledger</div>
+      <div class="brand-sub">One day. Four spots. Eighteen fish.</div>
+    </div>
+    <div class="chip" id="chip-time">
+      <span class="chip-label">Day timer</span>
+      <span class="chip-value" id="hud-time">4:00</span>
+      <span class="chip-note" id="hud-phase">Dawn</span>
+    </div>
+    <div class="chip">
+      <span class="chip-label">Catch count</span>
+      <span class="chip-value" id="hud-catch">0</span>
+      <span class="chip-note" id="hud-lost">0 lost</span>
+    </div>
+    <div class="chip">
+      <span class="chip-label">Coins</span>
+      <span class="chip-value" id="hud-coins">0</span>
+      <span class="chip-note" id="hud-quota">quota 1800</span>
+    </div>
+    <div class="chip">
+      <span class="chip-label">Score</span>
+      <span class="chip-value" id="hud-score">0</span>
+      <span class="chip-note">points</span>
+    </div>
+    <div class="chip">
+      <span class="chip-label">Fish journal</span>
+      <span class="chip-value" id="hud-journal">0 / 18</span>
+      <span class="chip-note">species</span>
+    </div>
+    <div class="hud-buttons">
+      <button id="btn-pause" type="button" title="Pause (P)">Pause</button>
+      <button id="btn-mute" type="button" title="Mute (M)">Sound on</button>
+      <button id="btn-help" type="button" title="How to play (H)">Help</button>
+      <button id="btn-restart" type="button" title="Restart the day (R)">Restart</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="canvas-wrap">
+      <canvas id="game-canvas" width="880" height="620" tabindex="0"
+        aria-label="Fishing scene. Hold Space or the mouse to charge a cast, release to cast, press again when a fish bites, then hold to reel and release during surges."></canvas>
+
+      <div id="overlay-title" class="overlay">
+        <div class="card title-card">
+          <h1>Lantern Tide Ledger</h1>
+          <p class="tagline">Fish one full day at the harbor, from dawn to dusk.
+            Fill the journal, beat the coin quota, and mind the line tension.</p>
+          <ul class="title-points">
+            <li><strong>18 species</strong> hide at four spots and four depths</li>
+            <li><strong>Cast</strong> into the golden sweet ring for faster bites</li>
+            <li><strong>Reel</strong> while calm, <strong>release</strong> when the fish surges</li>
+            <li><strong>Sell</strong> every catch and upgrade rod, reel, lure and lantern</li>
+          </ul>
+          <button id="btn-start" class="big-button" type="button">Start fishing</button>
+          <p class="keys-line">Mouse or keyboard: hold <kbd>Space</kbd> / click to cast and reel,
+            <kbd>W</kbd><kbd>S</kbd> lure depth, <kbd>1</kbd>–<kbd>4</kbd> spots,
+            <kbd>J</kbd> journal, <kbd>B</kbd> shop, <kbd>P</kbd> pause</p>
+        </div>
+      </div>
+
+      <div id="overlay-caught" class="overlay hidden">
+        <div class="card catch-card">
+          <div class="catch-banner" id="catch-banner">Caught!</div>
+          <canvas id="catch-canvas" width="340" height="170"></canvas>
+          <h2 id="catch-name">Sunscale Dace</h2>
+          <div class="catch-stats">
+            <div><span>Weight</span><strong id="catch-weight">0.00 kg</strong></div>
+            <div><span>Length</span><strong id="catch-length">0 cm</strong></div>
+            <div><span>Rarity</span><strong id="catch-rarity">Common</strong></div>
+            <div><span>Sold for</span><strong id="catch-coins">0 coins</strong></div>
+            <div><span>Score</span><strong id="catch-score">+0</strong></div>
+            <div><span>Journal</span><strong id="catch-journal">1 / 18</strong></div>
+          </div>
+          <p id="catch-note" class="catch-note"></p>
+          <button id="btn-keep" class="big-button" type="button">Keep fishing</button>
+        </div>
+      </div>
+
+      <div id="overlay-result" class="overlay hidden">
+        <div class="card result-card">
+          <div class="result-grade" id="result-grade">A</div>
+          <h2 id="result-title">Harbor Favorite</h2>
+          <p class="tagline" id="result-line">The ledger is closed for today.</p>
+          <div class="catch-stats">
+            <div><span>Fish caught</span><strong id="result-catch">0</strong></div>
+            <div><span>Coins earned</span><strong id="result-coins">0</strong></div>
+            <div><span>Final score</span><strong id="result-score">0</strong></div>
+            <div><span>Journal</span><strong id="result-journal">0 / 18</strong></div>
+            <div><span>Best fish</span><strong id="result-best">—</strong></div>
+            <div><span>Quota</span><strong id="result-quota">—</strong></div>
+          </div>
+          <button id="btn-again" class="big-button" type="button">Fish another day</button>
+        </div>
+      </div>
+
+      <div id="overlay-help" class="overlay hidden">
+        <div class="card help-card">
+          <h2>How to play</h2>
+          <ol>
+            <li><strong>Pick a spot</strong> (keys 1–4). Deeper spots hold rarer, heavier fish.</li>
+            <li><strong>Hold</strong> Space or the mouse to charge cast power, <strong>release</strong> to cast.
+              Land in the golden sweet ring for quicker bites.</li>
+            <li><strong>Set lure depth</strong> with W/S or the mouse wheel. Species feed at their own depth
+              and time of day — watch the silhouettes.</li>
+            <li>When <strong>BITE!</strong> flashes, press Space or click at once to hook the fish.</li>
+            <li><strong>Hold</strong> to reel in. When the fish warns and surges, <strong>let go</strong> or the
+              line tension snaps. Too slack for too long and it shakes free.</li>
+            <li>Every catch is sold into the day ledger. Spend coins in the shop on rod, reel,
+              lure and lantern upgrades, and fill all 18 journal pages before dusk.</li>
+          </ol>
+          <button id="btn-help-close" class="big-button" type="button">Back to the dock</button>
+        </div>
+      </div>
+
+      <div id="overlay-pause" class="overlay hidden">
+        <div class="card pause-card">
+          <h2>Paused</h2>
+          <p class="tagline">The tide waits for no one — except now.</p>
+          <button id="btn-resume" class="big-button" type="button">Resume</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="panel">
+      <div id="spots" role="group" aria-label="Fishing spots"></div>
+      <nav id="tabs">
+        <button type="button" data-tab="ledger" class="tab active">Day Ledger</button>
+        <button type="button" data-tab="journal" class="tab">Journal <span id="tab-journal-count">0/18</span></button>
+        <button type="button" data-tab="shop" class="tab">Shop</button>
+      </nav>
+
+      <section id="tab-ledger" class="tab-page">
+        <div class="quota-box">
+          <div class="quota-head">
+            <span>Day worth (coins earned)</span>
+            <strong id="ledger-worth">0 / 1800</strong>
+          </div>
+          <div class="quota-bar"><div id="quota-fill"></div></div>
+          <div class="quota-note" id="quota-note">Beat the quota and log 10 species for an S day.</div>
+        </div>
+        <div class="ledger-grid">
+          <div><span>Caught</span><strong id="ledger-caught">0</strong></div>
+          <div><span>Lost</span><strong id="ledger-lost">0</strong></div>
+          <div><span>Total weight</span><strong id="ledger-weight">0.0 kg</strong></div>
+          <div><span>Best fish</span><strong id="ledger-best">—</strong></div>
+        </div>
+        <h3>Catch log</h3>
+        <ol id="catch-log" class="catch-log">
+          <li class="log-empty">No fish yet. The first cast is waiting.</li>
+        </ol>
+        <h3>Gear levels</h3>
+        <div id="gear-summary" class="gear-summary"></div>
+      </section>
+
+      <section id="tab-journal" class="tab-page hidden">
+        <p class="panel-note">Every species you land is inked in here, with its best weight.
+          Grey pages are still out there — check their spot, depth and feeding time.</p>
+        <div id="journal-grid" class="journal-grid"></div>
+      </section>
+
+      <section id="tab-shop" class="tab-page hidden">
+        <p class="panel-note">Spend the coins in your purse. Upgrades apply at once,
+          even mid-day. Purse: <strong id="shop-purse">0 coins</strong></p>
+        <div id="shop-list" class="shop-list"></div>
+      </section>
+    </aside>
+  </main>
+
+  <footer id="controls-bar">
+    <div id="instruction">Press Start fishing, then hold Space or the mouse to charge your cast.</div>
+    <div id="power-wrap" aria-hidden="true">
+      <span>Cast power</span>
+      <div id="power-bar"><div id="power-fill"></div></div>
+      <span id="power-value">0%</span>
+    </div>
+    <div id="controls-legend">
+      Hold/release: cast &amp; reel · W/S: depth · 1–4: spot · J: journal · B: shop · P: pause · M: mute
+    </div>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
